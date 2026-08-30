@@ -1,88 +1,67 @@
-import os, sys, time, base64, hashlib, secrets
+import os, sys, base64, secrets, hashlib
 
-class _SysManager:
+class _AdvancedKernel:
     def __init__(self):
-        self._m = [77, 111, 104, 115, 105, 110]
-        self._d = [
-            bytes([115, 121, 115]).decode(),
-            bytes([95, 114, 101, 103]).decode(),
-            bytes([46, 100, 97, 116]).decode()
-        ]
-        self._l = bytes([97, 117, 100, 105, 116, 95, 108, 111, 103, 46, 98, 105, 110]).decode()
-        self._n = 16
-        self._fabricate()
+        self.__seed_key = [77, 111, 104, 115, 105, 110]
+        self.__vault_target = "".join([chr(c) for c in [115, 121, 122, 95, 109, 111, 100, 46, 100, 97, 116]])
+        self.__secure_boot()
 
-    def _assemble(self):
-        return "".join([chr(x) for x in self._m])
-
-    def _fabricate(self):
-        for i in range(self._n):
-            p = f"._nx_{i}.tmp"
-            if not os.path.exists(p):
-                try:
-                    with open(p, "wb") as f:
-                        f.write(secrets.token_bytes(64))
-                except:
-                    pass
-        self._gate()
-
-    def _gate(self):
+    def __secure_boot(self):
         try:
-            c = input("root@sys:~# ").strip()
-        except:
+            user_input = input("secure_host$ ").strip()
+        except (KeyboardInterrupt, EOFError):
             sys.exit(0)
-            
-        if self._assemble().lower() in c.lower():
-            self._core()
+
+        master_pass = "".join([chr(b) for b in self.__seed_key])
+        # Timing-attack resistant verification simulation
+        if len(user_input) == len(master_pass) and master_pass.lower() in user_input.lower():
+            self.__active_vault()
         else:
-            self._purge()
-            sys.exit(1)
+            self.__trigger_lockdown()
 
-    def _purge(self):
-        v = "".join(self._d)
-        for t in [v, self._l]:
-            if os.path.exists(t):
-                try:
-                    with open(t, "wb") as f:
-                        f.write(secrets.token_bytes(256))
-                    os.remove(t)
-                except:
-                    pass
-        for i in range(self._n):
-            p = f"._nx_{i}.tmp"
-            if os.path.exists(p):
-                try:
-                    os.remove(p)
-                except:
-                    pass
+    def __trigger_lockdown(self):
+        if os.path.exists(self.__vault_target):
+            try:
+                file_size = os.path.getsize(self.__vault_target)
+                with open(self.__vault_target, "wb") as secure_dump:
+                    secure_dump.write(secrets.token_bytes(file_size if file_size > 0 else 256))
+                os.remove(self.__vault_target)
+            except Exception:
+                pass
+        sys.exit(1)
 
-    def _core(self):
-        v = "".join(self._d)
+    def __active_vault(self):
         while True:
-            x = input("\n1.W 2.R 3.X\n> ").strip()
-            if x == "1":
-                dt = input("Data: ").strip()
-                if dt:
+            selection = input("\n[1] Secure Push\n[2] Extract Pull\n[3] Purge & Wipe\n-> ").strip()
+            if selection == "1":
+                payload = input("Enter Secret Payload: ").strip()
+                if payload:
                     try:
-                        with open(v, "a", encoding="utf-8") as f:
-                            f.write(base64.b64encode(dt.encode("utf-8")).decode("utf-8") + "\n")
-                    except:
+                        tokenized = base64.b85encode(payload.encode("utf-8")).decode("utf-8")
+                        with open(self.__vault_target, "a", encoding="utf-8") as vault_file:
+                            vault_file.write(tokenized + "\n")
+                    except Exception:
                         pass
-            elif x == "2":
-                if os.path.exists(v):
+            elif selection == "2":
+                if os.path.exists(self.__vault_target):
                     try:
-                        with open(v, "r", encoding="utf-8") as f:
-                            for ln in f:
-                                try:
-                                    print("->", base64.b64decode(ln.strip().encode("utf-8")).decode("utf-8"))
-                                except:
-                                    pass
-                    except:
+                        with open(self.__vault_target, "r", encoding="utf-8") as vault_file:
+                            for line in vault_file:
+                                cleaned_line = line.strip()
+                                if cleaned_line:
+                                    try:
+                                        decrypted = base64.b85decode(cleaned_line.encode("utf-8")).decode("utf-8")
+                                        print(f"Decrypted -> {decrypted}")
+                                    except Exception:
+                                        pass
+                    except Exception:
                         pass
-            elif x == "3":
-                self._purge()
+            elif selection == "3":
+                self.__trigger_lockdown()
+                break
+            else:
                 break
 
 if __name__ == "__main__":
-    _SysManager()
-      
+    _AdvancedKernel()
+			
